@@ -24,3 +24,20 @@
 * roserp.commands.reset - reset resourcepack
 * roserp.commands.reset.other - reset resourcepack to another player
 
+## Plugin Hierarchy
+```
+plugin
+├── .cache                 # Cached data for the plugin
+├── lang                   # Language files
+│   ├── en.yml             # English language
+│   ├── ru.yml             # Russian language
+│   ├── ua.yml             # Ukraine language
+│   └── ...                # Other language files
+├── resourcepacks          # Resource packs
+│   ├── pack1
+│   │   └── pack1.zip      # Resource pack archive generated
+│   ├── pack2
+│   │   └── pack2.zip      # Resource pack archive generated
+│   └── ...                # Other resource packs
+└── config.yml             # Plugin configuration file
+```
