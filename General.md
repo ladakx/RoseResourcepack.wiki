@@ -41,3 +41,5 @@ plugin
 │   └── ...                # Other resource packs
 └── config.yml             # Plugin configuration file
 ```
+
+# [Config](https://github.com/ladakx/RoseResourcepack/wiki/Config)
