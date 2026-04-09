@@ -1,44 +1,48 @@
-```yaml
+# Configuration
+
+This page describes the full `config.yml` for RoseResourcepack.
+
+## Full Example
+
+```yml
 lang: "en"
 loadDefaultFiles: true
+checkUpdate: true
 
-# Open port on the server on which the resourcepack will be located.
-# The port must be open and not occupied by other programs.
-# it cannot be the same as the server port (25565 for example).
 port: 8085
-# Your server IP. Example: 141.148.166.48 NOT localhost/127.0.0.1
-# The plugin can automatically fetch it. If the plugin failed to
-# get the IP address of the server, enter it manually.
 #ip: "127.0.0.1"
 
-# The list of resource packs that players will join with.
+host:
+  readTimeoutMs: 15000
+  maxRequestLineLength: 2048
+  maxActiveConnections: 128
+  logNotFoundRequests: false
+  logClientDisconnects: false
+  allowOnlyOnlinePlayerIps: false
+  requireTokens: false
+  tokenTtlSeconds: 300
+  api:
+    enabled: false
+    path: "/api/pack-link"
+    allowedIps:
+      - "127.0.0.1"
+
 joinPacks:
   - main
 
-# Whether to reset the resourcepack to the player when leaving the server
 resetPackOnLeave: true
 
-# List of resourcepacks
 packs:
   main:
-    # Enables hash checking for the pack.
     enableHash: true
-    # Protects the pack to prevent unauthorized modifications.
     protect: true
-    # Whether to replace the conflicting files
-    replaceDuplicate: false
-    # Message displayed to the player when they are prompted to download the resource pack.
     prompt: "Please download the resource pack!"
-    # Indicates whether this pack is required for players.
     required: true
-    # List of connected packs that will be included with the main pack.
+    replaceDuplicate: false
     connectedPacks:
       BetterHUD:
-        # Path to the ZIP file or Folder for the resource pack.
         path: "BetterHud/build.zip"
-        # Enable/Disable the use of absolute paths
         absolutePath: false
-        # Files or directories to skip when including this pack.
         skipFiles:
           - assets/minecraft/textures/gui/
       BackpackPlus:
@@ -46,143 +50,484 @@ packs:
         absolutePath: true
         skipFiles: []
       EliteMobs:
-        #path: "EliteMobs/exports/elitemobs_resource_pack.zip"
-        #absolutePath: false
-        # URL for downloading a ZIP archive from the Internet
         url: http://123.123.123.123/addon.zip
-        # Timeout connection and read
         timeout:
           read: 180
           timeout: 180
-        skipFiles: []
-      Oraxen:
-        path: "Oraxen/pack/pack.zip"
-        absolutePath: false
-        skipFiles: []
-      ItemsAdder:
-        path: "ItemsAdder/output/generated.zip"
-        absolutePath: false
-        skipFiles: []
-      ModelEngine:
-        path: "ModelEngine/resource pack.zip"
-        absolutePath: false
         skipFiles: []
 
   low_quality:
-    # Enables hash checking for the low quality pack.
     enableHash: true
 
-  - "zip"  # Ignore zip files
-  - "txt"  # Ignore text files
-  - "yml"  # Ignore YAML files
-  - "json1"  # Ignore JSON files with 'json1' extension
+ignoreFiles:
+  - "zip"
+  - "txt"
+  - "yml"
+  - "json1"
 ```
 
-### Lang
-Language selection, available languages in the plugin: Ukrainian (ua), English (en), Russian (ru)
+## Root Options
 
+### `lang`
 
-### LoadDefaultFiles
-Loading default files
+Language file used by the plugin.
 
+Example:
 
-### Port
-Any open and unused port on your server that will be used to host the resource pack
+```yml
+lang: "en"
+```
 
+### `loadDefaultFiles`
 
-### IP
-The plugin itself determines the IP address of the server on which it is running. But if the plugin cannot do this, help it by manually entering the IP address.
+If `true`, the plugin writes default pack files such as `pack.mcmeta` into the plugin data folder on startup.
 
+This is mainly useful for first-time setup.
 
-### JoinPacks
-A list of resourcepacks that will be sent to the user when he enters the game.
+Example:
 
+```yml
+loadDefaultFiles: true
+```
 
-### ResetPackOnLeave
-Resets the installed resource packs when the player leaves the server.
+### `checkUpdate`
 
+Enables update checking.
 
-# Packs
-```yaml
+Example:
+
+```yml
+checkUpdate: true
+```
+
+### `port`
+
+Port used by the built-in HTTP host.
+
+This must be different from the Minecraft server port and must be open if clients need direct access.
+
+Example:
+
+```yml
+port: 8085
+```
+
+### `ip`
+
+Public IP address or domain used to build pack download URLs.
+
+If omitted, the plugin tries to detect the public IP automatically.
+
+Example:
+
+```yml
+ip: "play.example.com"
+```
+
+## Host Section
+
+The `host` section controls the built-in web server used to serve ZIP archives.
+
+### `host.readTimeoutMs`
+
+Read timeout for a single HTTP connection, in milliseconds.
+
+If a client opens a connection and stops sending data, the host closes it after this timeout.
+
+Example:
+
+```yml
+host:
+  readTimeoutMs: 15000
+```
+
+### `host.maxRequestLineLength`
+
+Maximum allowed length of the first HTTP request line.
+
+This helps reject malformed or abusive requests early.
+
+Example:
+
+```yml
+host:
+  maxRequestLineLength: 2048
+```
+
+### `host.maxActiveConnections`
+
+Maximum number of active HTTP connections processed at the same time.
+
+Extra connections are dropped early to reduce load.
+
+Example:
+
+```yml
+host:
+  maxActiveConnections: 128
+```
+
+### `host.logNotFoundRequests`
+
+If `true`, every unknown pack request is logged.
+
+If `false`, the plugin still returns `404`, but does not spam the console with scanner traffic.
+
+Example:
+
+```yml
+host:
+  logNotFoundRequests: false
+```
+
+### `host.logClientDisconnects`
+
+If `true`, client disconnects such as `Connection reset` or `Broken pipe` are logged.
+
+Normally this should stay `false`.
+
+Example:
+
+```yml
+host:
+  logClientDisconnects: false
+```
+
+### `host.allowOnlyOnlinePlayerIps`
+
+If `true`, regular pack downloads are only allowed from IP addresses of players currently online on the server.
+
+This is useful when you want direct `/pack.zip` downloads to work only for active players.
+
+Important notes:
+
+- This check is based on player IP address, not UUID.
+- Players behind the same NAT may share one public IP.
+- If you use a reverse proxy or CDN in front of the plugin host, this check may not behave as expected.
+- Links generated through the private API can bypass this online-player restriction when needed.
+
+Example:
+
+```yml
+host:
+  allowOnlyOnlinePlayerIps: true
+```
+
+### `host.requireTokens`
+
+If `true`, pack URLs generated by the plugin include a temporary token.
+
+Without a valid token, the host rejects the request.
+
+This is recommended if you want tighter control over who can download packs.
+
+Example:
+
+```yml
+host:
+  requireTokens: true
+```
+
+### `host.tokenTtlSeconds`
+
+Lifetime of generated download tokens, in seconds.
+
+After this time, the token expires and the link becomes invalid.
+
+Example:
+
+```yml
+host:
+  tokenTtlSeconds: 300
+```
+
+## Private Host API
+
+The built-in host can expose a private endpoint for trusted services such as:
+
+- a website
+- a launcher backend
+- another Minecraft server in a proxy network
+
+That endpoint can generate a temporary download URL for a pack.
+
+### `host.api.enabled`
+
+Enables the private API endpoint.
+
+Example:
+
+```yml
+host:
+  api:
+    enabled: true
+```
+
+### `host.api.path`
+
+Path of the private API endpoint.
+
+Default:
+
+```yml
+host:
+  api:
+    path: "/api/pack-link"
+```
+
+### `host.api.allowedIps`
+
+Whitelist of IP addresses allowed to call the private API endpoint.
+
+Only requests from these IPs can generate temporary links.
+
+Example:
+
+```yml
+host:
+  api:
+    allowedIps:
+      - "127.0.0.1"
+      - "10.0.0.5"
+      - "203.0.113.20"
+```
+
+### Private API Usage
+
+Default endpoint:
+
+```text
+/api/pack-link
+```
+
+Request examples:
+
+```text
+GET /api/pack-link?pack=main
+GET /api/pack-link?pack=main&ip=203.0.113.10
+```
+
+Response example:
+
+```json
+{"url":"http://your-host:8085/main.zip?token=..."}
+```
+
+Query parameters:
+
+- `pack`: required, pack name from the `packs` section
+- `ip`: optional, binds the generated token to a specific IP
+
+Typical use flow:
+
+1. Your trusted site or launcher sends a request to the private API.
+2. The plugin validates the caller IP against `host.api.allowedIps`.
+3. The plugin returns a temporary download URL.
+4. Your service forwards that URL to the user.
+
+## Join Packs
+
+### `joinPacks`
+
+List of packs automatically applied when a player joins.
+
+Example:
+
+```yml
+joinPacks:
+  - main
+  - low_quality
+```
+
+## Reset Behavior
+
+### `resetPackOnLeave`
+
+If `true`, the resource pack is reset when a player leaves the server.
+
+Example:
+
+```yml
+resetPackOnLeave: true
+```
+
+## Packs Section
+
+The `packs` section defines all available resource packs.
+
+Each top-level key under `packs` is the pack name.
+
+Example:
+
+```yml
 packs:
   main:
-    # Enables hash for the pack.
     enableHash: true
-    # Protects the pack to prevent unauthorized modifications.
-    protect: true
-    # Whether to replace the conflicting files
-    replaceDuplicate: false
-    # Message displayed to the player when they are prompted to download the resource pack.
-    prompt: "Please download the resource pack!"
-    # Indicates whether this pack is required for players.
-    required: true
-    # List of connected packs that will be included with the main pack.
-    connectedPacks:
-      BetterHUD:
-        # Path to the ZIP file or Folder for the resource pack.
-        path: "BetterHud/build.zip"
-        # Enable/Disable the use of absolute paths
-        absolutePath: false
-        # Files or directories to skip when including this pack.
-        skipFiles:
-          - assets/minecraft/textures/gui/
-      BackpackPlus:
-        path: "/home/user/server/plugins/BackpackPlus/resourcepack.zip"
-        absolutePath: true
-        skipFiles: []
-      EliteMobs:
-        #path: "EliteMobs/exports/elitemobs_resource_pack.zip"
-        #absolutePath: false
-        # URL for downloading a ZIP archive from the Internet
-        url: http://123.123.123.123/addon.zip
-        # Timeout connection and read
-        timeout:
-          read: 180
-          timeout: 180
-        skipFiles: []
-
 ```
 
-### Enable Hash
-Enables or disables the use of a hash in a resourcespack. It is not recommended to turn this off as it will make it problematic for the client to update the resourcespack afterwards
+### `packs.<name>.enableHash`
 
-### Protect
-Breaks the resourcespack archive so that it cannot be read by winrar. This is a rudimentary protection and resourcepack can never be fully protected from stealing. 
+If `true`, SHA-1 hash generation is enabled for this pack.
 
-### ReplaceDuplicate
-This setting is related to connectedPacks. It determines whether to replace conflicting files or not.
+Recommended for normal Minecraft resource pack delivery.
 
-### Prompt
-Message displayed to the player when they are prompted to download the resource pack.
-Only works with minecraft version 1.18.1 or higher_
+### `packs.<name>.protect`
 
-### Required
-Indicates whether this pack is required for players.
-Only works with minecraft version 1.18.1 or higher
+Enables archive protection logic used by the plugin during ZIP creation.
+
+### `packs.<name>.prompt`
+
+Prompt shown to the player when Minecraft asks whether to download the pack.
+
+### `packs.<name>.required`
+
+If `true`, the pack is treated as required by the client prompt logic.
+
+### `packs.<name>.replaceDuplicate`
+
+Controls how duplicate entries are handled when connected packs contain the same files.
+
+- `false`: duplicate entries are skipped
+- `true`: later entries can replace earlier ones
+
+### `packs.<name>.jsonMerges`
+
+List of JSON files that should be merged.
+
+If you use this feature, list the relative JSON paths here.
+
+Example:
+
+```yml
+packs:
+  main:
+    jsonMerges:
+      - assets/minecraft/models/item/example.json
+```
 
 ## Connected Packs
-Resourcespacks that will be added to the final archive
 
-### Path
-Path to the ZIP file or Folder for the resource pack.
+Connected packs are extra resource packs merged into the final ZIP.
 
-### Absolute Path
-Absolute path means that you specify the full path to a file or folder. If it is not used, the parent folder will always be the Plugins folder.
+Each connected pack can point to:
 
-Let's consider the situation. You have a dedicated virtual server on which you have created several servers in one directory
-```/home/user/server1/```
-```/home/user/server2/```
-So, using absolute path you will be able to specify the path to a file that is located on another server. For example
-```/home/user/server2/Plugins/BetterHud/pack.zip```
+- a local directory
+- a local ZIP file
+- an absolute path
+- a remote URL
 
-### URL
-Ability to download resourcepack from the web site. For this to work you must provide a direct link. Например https://123.123.123.123/main.zip. Using this disables loading the resourcepack from the disk on the path
+Example:
 
-### Timeout
-The time to wait for a response from the server where the resourcepack is located. It may take a few minutes for your server to connect to download the resourcepack.
+```yml
+packs:
+  main:
+    connectedPacks:
+      BetterHUD:
+        path: "BetterHud/build.zip"
+        absolutePath: false
+        skipFiles: []
+```
 
-### Skip Files
-Files or folders that will be skipped
+### `path`
+
+Path to a file or folder.
+
+If `absolutePath: false`, the path is resolved relative to the server `plugins/` directory.
+
+### `absolutePath`
+
+If `true`, the `path` is treated as an absolute filesystem path.
+
+### `url`
+
+Download a ZIP archive from a remote URL and merge it into the pack.
+
+Example:
+
+```yml
+url: "https://example.com/pack.zip"
+```
+
+### `timeout.connect`
+
+Connection timeout for remote URL downloads, in seconds.
+
+### `timeout.read`
+
+Read timeout for remote URL downloads, in seconds.
+
+### `skipFiles`
+
+List of files or directories to skip when importing this connected pack.
+
+Example:
+
+```yml
+skipFiles:
+  - assets/minecraft/textures/gui/
+```
 
 ## Ignore Files
-List of file types to ignore when processing packs.
+
+### `ignoreFiles`
+
+List of file extensions ignored during pack processing.
+
+Example:
+
+```yml
+ignoreFiles:
+  - "zip"
+  - "txt"
+  - "yml"
+```
+
+## Recommended Configurations
+
+### Basic Setup
+
+```yml
+host:
+  allowOnlyOnlinePlayerIps: false
+  requireTokens: false
+```
+
+This is the simplest setup and behaves like a normal direct HTTP host.
+
+### Safer Direct Hosting
+
+```yml
+host:
+  allowOnlyOnlinePlayerIps: true
+  requireTokens: true
+  tokenTtlSeconds: 300
+```
+
+This is a better choice if the built-in host is directly exposed to the internet.
+
+### Private API for Website or Launcher
+
+```yml
+host:
+  allowOnlyOnlinePlayerIps: true
+  requireTokens: true
+  tokenTtlSeconds: 120
+  api:
+    enabled: true
+    path: "/api/pack-link"
+    allowedIps:
+      - "127.0.0.1"
+      - "10.0.0.5"
+```
+
+In this setup:
+
+- direct regular downloads are limited to online player IPs
+- trusted services can generate temporary links through the private API
+- generated links can still be used outside the normal online-player check when needed
+
+## Notes
+
+- The plugin now only auto-adds missing `host.*` settings to old configs.
+- It does not auto-insert example `joinPacks`, `packs`, or `ignoreFiles` entries into an existing user config.
+- If you use a proxy, reverse proxy, or CDN, test `allowOnlyOnlinePlayerIps` carefully before relying on it.
